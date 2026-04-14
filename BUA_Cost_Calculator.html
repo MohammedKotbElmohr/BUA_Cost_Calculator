@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BUA Cost Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0d1117;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .watermark {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-25deg);
+      font-size: 110px;
+      font-weight: 900;
+      color: rgba(255, 255, 255, 0.15);
+      white-space: nowrap;
+      pointer-events: none;
+      user-select: none;
+      letter-spacing: 8px;
+      z-index: 0;
+    }
+
+    @keyframes slideRL {
+      0%   { transform: translateX(40px); opacity: 0.7; }
+      50%  { transform: translateX(-40px); opacity: 1; }
+      100% { transform: translateX(40px); opacity: 0.7; }
+    }
+
+    .wrapper {
+      width: 100%;
+      max-width: 620px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .page-title {
+      font-size: 28px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #7b6ef6, #a78bfa, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-align: center;
+      letter-spacing: 0.3px;
+      animation: slideRL 25s ease-in-out infinite;
+    }
+
+    .card {
+      background: #161b27;
+      border: 1px solid #2a3148;
+      border-radius: 16px;
+      padding: 2rem 1.75rem;
+      width: 100%;
+      box-shadow: 0 4px 32px rgba(0,0,0,0.5);
+    }
+
+    .field-group { margin-bottom: 1.2rem; }
+
+    label {
+      display: block;
+      font-size: 15px;
+      font-weight: 600;
+      color: #c5cee0;
+      margin-bottom: 8px;
+    }
+
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #2e3a5a;
+      border-radius: 10px;
+      font-size: 14px;
+      color: #e0e6f0;
+      background: #0d1117;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24'%3E%3Cpath fill='%237b6ef6' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+      background-position: right 10px center;
+      background-size: 32px 32px;
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 40px;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      border-color: #7b6ef6;
+      box-shadow: 0 0 0 3px rgba(123,110,246,0.18);
+    }
+
+    input[type="number"]::placeholder { color: #3d4f72; }
+    select option { background: #161b27; color: #e0e6f0; }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid #1e2a42;
+      margin: 1.5rem 0;
+    }
+
+    .rate-badge {
+      visibility: hidden;
+      font-size: 12px;
+      color: #a78bfa;
+      background: rgba(123,110,246,0.1);
+      border: 1px solid rgba(123,110,246,0.25);
+      border-radius: 7px;
+      padding: 7px 12px;
+      margin: -0.4rem 0 1.2rem;
+      font-weight: 500;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .result-box {
+      background: #111827;
+      border: 1px solid #2a3148;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+    }
+
+    .result-box.accent {
+      background: linear-gradient(135deg, #554d8634, #6c28d936);
+      border-color: #514f6486;
+    }
+
+    .result-box .rlabel {
+      font-size: 15px;
+      font-weight: 700;
+      color: #eff0f1;
+      letter-spacing: 0.7px;
+      margin-bottom: 8px;
+    }
+
+    .result-box.accent .rlabel { color: #c4b5fd; }
+
+    .result-box .rvalue {
+      font-size: 18px;
+      font-weight: 700;
+      color: #a78bfa;
+      word-break: break-all;
+    }
+
+    .result-box.accent .rvalue { color: #ffffff; }
+
+    .result-box .runit {
+      font-size: 10px;
+      color: #3d4f72;
+      margin-top: 4px;
+    }
+
+    .result-box.accent .runit { color: #c4b5fd; }
+
+    .compare-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .compare-row input { flex: 1; }
+
+    .btn-clear {
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      background: linear-gradient(135deg, #7f0000, #c0392b, #e74c3c);
+      color: #ffffff;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn-clear:hover { opacity: 0.88; }
+    .btn-clear:active { transform: scale(0.98); }
+
+    .verdict {
+      border-radius: 9px;
+      padding: 0.85rem 1rem;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 1rem;
+      min-height: 46px;
+      visibility: hidden;
+    }
+
+    .verdict.accepted {
+      background: rgba(16,185,129,0.1);
+      color: #34d399;
+      border: 1px solid rgba(16,185,129,0.25);
+    }
+
+    .verdict.rejected {
+      background: rgba(239,68,68,0.1);
+      color: #f87171;
+      border: 1px solid rgba(239,68,68,0.25);
+    }
+
+    .tol {
+      color: #34d39971;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    footer {
+      font-size: 12px;
+      color: #3d4f72;
+      text-align: center;
+      letter-spacing: 0.4px;
+    }
+
+    footer strong { color: #7b6ef6; }
+  </style>
+</head>
+<body>
+
+<div class="watermark">CPV Arabia</div>
+
+<div class="wrapper">
+
+  <h1 class="page-title">BUA Cost Calculator</h1>
+
+  <div class="card">
+
+    <div class="field-group">
+      <label>Built-Up Area (BUA) m²:</label>
+      <input type="number" id="bua" placeholder="Enter BUA value (m²)" min="0" oninput="calc()" />
+    </div>
+
+    <div class="grid2">
+      <div class="field-group">
+        <label>Choose City:</label>
+        <select id="city" onchange="calc()">
+          <option value="">— Select City —</option>
+          <option value="Riyadh" selected>Riyadh</option>
+          <option value="Jeddah">Jeddah</option>
+          <option value="Mecca">Mecca</option>
+          <option value="Medina">Medina</option>
+          <option value="Hofuf">Hofuf</option>
+          <option value="Taif">Taif</option>
+          <option value="Dammam">Dammam</option>
+          <option value="Khamis_Mushait">Khamis Mushait</option>
+          <option value="Qassim">Qassim</option>
+          <option value="Khobar">Khobar</option>
+          <option value="Tabuk">Tabuk</option>
+          <option value="Hail">Ha'il</option>
+          <option value="Hafar_Al_Batin">Hafar Al-Batin</option>
+          <option value="Jubail">Jubail</option>
+          <option value="Al_Kharj">Al-Kharj</option>
+          <option value="Qatif">Qatif</option>
+          <option value="Abha">Abha</option>
+          <option value="Najran">Najran</option>
+          <option value="Yanbu">Yanbu</option>
+          <option value="Al_Qunfudhah">Al Qunfudhah</option>
+          <option value="Jizan">Jizan</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label>Choose Finishing Level:</label>
+        <select id="level" onchange="calc()">
+          <option value="">— Select Level —</option>
+          <option value="normal" selected>Normal</option>
+          <option value="high">High</option>
+          <option value="luxury">Luxury Level</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="rate-badge" id="rate-badge">
+      Rate per m²: &nbsp;<strong id="rate-val"></strong>&nbsp; SAR
+    </div>
+
+    <hr class="divider" />
+
+    <div class="results-grid">
+      <div class="result-box">
+        <div class="rlabel">Total Estimated Cost:</div>
+        <div class="rvalue" id="total">—</div>
+      </div>
+      <div class="result-box accent">
+        <div class="rlabel">Minimum Allowable Cost:</div>
+        <div class="rvalue" id="total70">—</div>
+        <div class="tol">(30% Tolerance)</div>
+      </div>
+    </div>
+
+    <hr class="divider" />
+
+    <div class="field-group">
+      <label>Enter CWI Cost to compare with Minimum Allowable Cost:</label>
+      <div class="compare-row">
+        <input type="number" id="compare" placeholder="Enter value to compare" min="0" oninput="checkCompare()" />
+        <button class="btn-clear" onclick="clearAll()">&#10005; &nbsp;Reset</button>
+      </div>
+    </div>
+
+    <div class="verdict" id="verdict"></div>
+
+  </div>
+
+  <footer>
+    &#169; <span id="year"></span> &nbsp;&#8212;&nbsp; Developed by <strong>CPV Arabia</strong>. All rights reserved.
+  </footer>
+
+</div>
+
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+  document.getElementById('bua').focus();
+
+  const prices = {
+    Riyadh:         { normal: 1800, high: 2800, luxury: 4000 },
+    Jeddah:         { normal: 1600, high: 2800, luxury: 4000 },
+    Mecca:          { normal: 1600, high: 2800, luxury: 4000 },
+    Medina:         { normal: 1600, high: 2700, luxury: 4000 },
+    Hofuf:          { normal: 1200, high: 2200, luxury: 4000 },
+    Taif:           { normal: 1200, high: 2000, luxury: 4000 },
+    Dammam:         { normal: 1600, high: 2800, luxury: 4000 },
+    Khamis_Mushait: { normal: 1200, high: 2000, luxury: 4000 },
+    Qassim:         { normal: 1600, high: 2700, luxury: 4000 },
+    Khobar:         { normal: 1600, high: 2700, luxury: 4000 },
+    Tabuk:          { normal: 1200, high: 2000, luxury: 4000 },
+    Hail:           { normal: 1350, high: 2000, luxury: 4000 },
+    Hafar_Al_Batin: { normal: 1200, high: 2000, luxury: 4000 },
+    Jubail:         { normal: 1600, high: 2700, luxury: 4000 },
+    Al_Kharj:       { normal: 1600, high: 2700, luxury: 4000 },
+    Qatif:          { normal: 1600, high: 2700, luxury: 4000 },
+    Abha:           { normal: 1600, high: 2700, luxury: 4000 },
+    Najran:         { normal: 1200, high: 2700, luxury: 4000 },
+    Yanbu:          { normal: 1600, high: 2700, luxury: 4000 },
+    Al_Qunfudhah:   { normal: 1200, high: 2000, luxury: 4000 },
+    Jizan:          { normal: 1200, high: 2700, luxury: 4000 }
+  };
+
+  let currentTotal70 = null;
+
+  function fmt(n) {
+    return Math.round(n).toLocaleString('en-US');
+  }
+
+  function calc() {
+    var bua   = parseFloat(document.getElementById('bua').value);
+    var city  = document.getElementById('city').value;
+    var level = document.getElementById('level').value;
+    var badge = document.getElementById('rate-badge');
+
+    if (!bua || bua <= 0 || !city || !level) {
+      document.getElementById('total').textContent   = '—';
+      document.getElementById('total70').textContent = '—';
+      badge.style.visibility = 'hidden';
+      currentTotal70 = null;
+      checkCompare();
+      return;
+    }
+
+    var rate    = prices[city][level];
+    var total   = bua * rate;
+    var total70 = total * 0.7;
+    currentTotal70 = total70;
+
+    document.getElementById('rate-val').textContent = fmt(rate);
+    badge.style.visibility = 'visible';
+    document.getElementById('total').textContent    = fmt(total) + ' SAR';
+    document.getElementById('total70').textContent  = fmt(total70) + ' SAR';
+    checkCompare();
+  }
+
+  function clearAll() {
+    document.getElementById('bua').value     = '';
+    document.getElementById('compare').value = '';
+    document.getElementById('city').value    = 'Riyadh';
+    document.getElementById('level').value   = 'normal';
+    document.getElementById('total').textContent      = '—';
+    document.getElementById('total70').textContent    = '—';
+    document.getElementById('rate-badge').style.visibility = 'hidden';
+    var verdict = document.getElementById('verdict');
+    verdict.style.visibility = 'hidden';
+    verdict.className = 'verdict';
+    verdict.textContent = '';
+    currentTotal70 = null;
+    document.getElementById('bua').focus();
+  }
+
+  function checkCompare() {
+    var verdict = document.getElementById('verdict');
+    var cmp = parseFloat(document.getElementById('compare').value);
+
+    if (isNaN(cmp) || currentTotal70 === null) {
+      verdict.style.visibility = 'hidden';
+      verdict.className = 'verdict';
+      verdict.textContent = '';
+      return;
+    }
+
+    verdict.style.visibility = 'visible';
+    if (cmp < currentTotal70) {
+      verdict.className   = 'verdict rejected';
+      verdict.textContent = '\u2715  ' + fmt(cmp) + ' SAR is below the Minimum Allowable Cost\u2014 Not Accepted';
+    } else {
+      verdict.className   = 'verdict accepted';
+      verdict.textContent = '\u2714  ' + fmt(cmp) + ' SAR meets or exceeds the Minimum Allowable Cost \u2014 Accepted';
+    }
+  }
+</script>
+
+</body>
+</html>
